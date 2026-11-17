@@ -1,6 +1,6 @@
 # GitHub repository
 
-This Terraform root module creates `ejob12/aws-route-53-eks-terraform` as a
+This Terraform root module creates `ejob12/aws-route53-eks-terraform` as a
 private repository by default. It leaves the repository empty so the local
 workspace can provide its initial commit.
 

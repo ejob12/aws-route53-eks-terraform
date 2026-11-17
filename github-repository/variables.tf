@@ -7,7 +7,7 @@ variable "github_owner" {
 variable "repository_name" {
   description = "Name of the repository to create."
   type        = string
-  default     = "aws-route-53-eks-terraform"
+  default     = "aws-route53-eks-terraform"
 }
 
 variable "repository_description" {
