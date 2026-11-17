@@ -1,0 +1,18 @@
+aws_region       = "eu-north-1"
+project_name     = "psdit-k8s-banking"
+environment      = "dev"
+vpc_cidr         = "10.40.0.0/16"
+cluster_name     = "psdit-k8s-banking-eks"
+
+# IMPORTANT: Replace this documentation-only address with your real public IP/32.
+# Find it using a trusted IP-check service, then use e.g. "YOUR.PUBLIC.IP/32".
+cluster_endpoint_public_access     = true
+cluster_endpoint_public_access_cidrs = ["203.0.113.10/32"]
+
+node_instance_types = ["t3.medium"]
+node_desired_size   = 2
+node_min_size       = 1
+node_max_size       = 3
+
+enable_nat_gateway = true
+ecr_repository_name = "psdit-k8s-banking-app"

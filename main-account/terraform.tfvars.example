@@ -1,0 +1,11 @@
+aws_region       = "eu-north-1"
+environment      = "shared"
+hosted_zone_id   = "Z05928312YPBSMAGGV2UW"
+domain_name      = "psditconsulting.online"
+
+# Keep false until you explicitly want Terraform to manage a DNS record.
+manage_dns_record = false
+record_name       = "jenkins"
+record_type       = "A"
+record_values     = ["54.167.42.26"]
+record_ttl        = 300
