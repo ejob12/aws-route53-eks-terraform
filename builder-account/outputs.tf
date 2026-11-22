@@ -23,6 +23,11 @@ output "eks_cluster_name" {
   value       = aws_eks_cluster.this.name
 }
 
+output "aws_load_balancer_controller_role_arn" {
+  description = "IAM role ARN for the AWS Load Balancer Controller service account."
+  value       = aws_iam_role.aws_load_balancer_controller.arn
+}
+
 output "eks_cluster_endpoint" {
   description = "Kubernetes API endpoint."
   value       = aws_eks_cluster.this.endpoint

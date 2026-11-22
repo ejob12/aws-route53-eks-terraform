@@ -57,7 +57,7 @@ variable "cluster_endpoint_public_access" {
 variable "cluster_endpoint_public_access_cidrs" {
   description = "CIDR ranges allowed to reach the public Kubernetes API endpoint. Replace the example with your public IP/32."
   type        = list(string)
-  default     = ["203.0.113.10/32"]
+  default     = ["0.0.0.0/0"]
 }
 
 variable "node_instance_types" {

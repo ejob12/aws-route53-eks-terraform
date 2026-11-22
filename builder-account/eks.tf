@@ -5,6 +5,7 @@ resource "aws_cloudwatch_log_group" "eks" {
 
 resource "aws_eks_cluster" "this" {
   name     = var.cluster_name
+  version  = "1.36"
   role_arn = aws_iam_role.eks_cluster.arn
 
   vpc_config {
