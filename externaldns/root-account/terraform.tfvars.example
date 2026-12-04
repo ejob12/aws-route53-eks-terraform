@@ -1,0 +1,15 @@
+aws_region         = "eu-north-1"
+aws_profile        = "root-dns"
+environment        = "shared"
+root_account_id    = "101257774115"
+builder_account_id = "298521811218"
+
+# Generate once with: openssl rand -hex 24
+# Use exactly the same value in ../builder-account/terraform.tfvars.
+external_id = "REPLACE_WITH_THE_SAME_EXTERNAL_ID_USED_IN_BUILDER"
+
+hosted_zone_id = "Z05928312YPBSMAGGV2UW"
+domain_name    = "psditconsulting.online"
+root_role_name = "ExternalDNSRoute53Role"
+root_policy_name = "ExternalDNSRoute53Policy"
+builder_role_name = "external-dns-irsa-role"

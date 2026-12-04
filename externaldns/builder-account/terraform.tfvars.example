@@ -1,0 +1,30 @@
+aws_region  = "eu-north-1"
+aws_profile = "default"
+environment = "dev"
+
+# Use the actual cluster name in your Builder account. The exercise text uses
+# liontech-finance-eks; the repository's builder-account project currently uses
+# psdit-k8s-banking-eks.
+cluster_name = "liontech-finance-eks"
+
+builder_account_id = "298521811218"
+root_account_id    = "101257774115"
+root_role_name     = "ExternalDNSRoute53Role"
+
+# Generate once with: openssl rand -hex 24
+# Use exactly the same value in ../root-account/terraform.tfvars.
+external_id = "REPLACE_WITH_THE_SAME_EXTERNAL_ID_USED_IN_ROOT"
+
+hosted_zone_id = "Z05928312YPBSMAGGV2UW"
+domain_name    = "psditconsulting.online"
+txt_owner_id   = "liontech-finance-eks-psditconsulting-online"
+
+sync_policy  = "upsert-only"
+interval     = "1m"
+chart_version = "1.23.0"
+
+# Set to true only after the NGINX Ingress controller has a load balancer address.
+create_test_resources = false
+test_hostname         = "test.psditconsulting.online"
+ingress_class_name    = "nginx"
+# test_target = "k8s-nginx-XXXX.eu-north-1.elb.amazonaws.com"
