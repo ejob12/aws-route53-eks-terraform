@@ -1,0 +1,18 @@
+{
+  "Comment": "Point prometheus.psditconsulting.online to the EKS ingress NLB",
+  "Changes": [
+    {
+      "Action": "UPSERT",
+      "ResourceRecordSet": {
+        "Name": "prometheus.psditconsulting.online",
+        "Type": "CNAME",
+        "TTL": 300,
+        "ResourceRecords": [
+          {
+            "Value": "k8s-ingressn-ingressn-5ea4c03a88-23bea7b1946e35d9.elb.eu-north-1.amazonaws.com"
+          }
+        ]
+      }
+    }
+  ]
+}

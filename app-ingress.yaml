@@ -1,0 +1,23 @@
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+
+metadata:
+  name: nginx-demo-ingress
+  namespace: demo-app
+
+spec:
+  ingressClassName: nginx
+
+  rules:
+    - host: app.psditconsulting.online
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: nginx-demo
+                port:
+                  number: 80
+

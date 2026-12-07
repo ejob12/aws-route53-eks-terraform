@@ -1,0 +1,29 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+
+metadata:
+  name: rancher
+  namespace: cattle-system
+  annotations:
+    cert-manager.io/issuer: rancher
+    cert-manager.io/issuer-kind: Issuer
+
+spec:
+  ingressClassName: nginx
+
+  tls:
+    - hosts:
+        - rancher.psditconsulting.online
+      secretName: tls-rancher-ingress
+
+  rules:
+    - host: rancher.psditconsulting.online
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: rancher
+                port:
+                  number: 80

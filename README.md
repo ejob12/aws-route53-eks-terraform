@@ -83,6 +83,12 @@ kubectl get nodes
 
 The EKS project creates the cluster, managed node group, VPC networking, IAM roles and ECR repository. Terraform also installs the AWS Load Balancer Controller (its IRSA role, policy, and Helm release) so LoadBalancer Services get an NLB. Rancher, ExternalDNS, and application workloads are subsequent Kubernetes/Helm stages.
 
+## Platform access: Rancher, Prometheus and Grafana
+
+See [PLATFORM-ACCESS.md](PLATFORM-ACCESS.md) for the Route 53 records, NGINX Ingress
+manifests, Helm install commands, TLS setup, and verification steps for Rancher,
+Prometheus, and Grafana.
+
 ## State and locking
 
 - Main state key: `route53-iam/terraform.tfstate`
