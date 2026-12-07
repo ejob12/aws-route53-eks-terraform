@@ -95,3 +95,9 @@ variable "ecr_repository_name" {
   type        = string
   default     = "psdit-k8s-banking-app"
 }
+
+variable "aws_load_balancer_controller_chart_version" {
+  description = "Version of the AWS Load Balancer Controller Helm chart to install."
+  type        = string
+  default     = "3.7.1"
+}

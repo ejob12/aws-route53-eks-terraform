@@ -81,7 +81,7 @@ aws eks update-kubeconfig \
 kubectl get nodes
 ```
 
-The EKS project creates the cluster, managed node group, VPC networking, IAM roles and ECR repository. It does not install Rancher, ExternalDNS, AWS Load Balancer Controller, or application workloads; those are subsequent Kubernetes/Helm stages.
+The EKS project creates the cluster, managed node group, VPC networking, IAM roles and ECR repository. Terraform also installs the AWS Load Balancer Controller (its IRSA role, policy, and Helm release) so LoadBalancer Services get an NLB. Rancher, ExternalDNS, and application workloads are subsequent Kubernetes/Helm stages.
 
 ## State and locking
 

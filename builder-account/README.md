@@ -76,31 +76,25 @@ kubectl get nodes
 kubectl get pods -A
 ```
 
-## Install AWS Load Balancer Controller before NGINX Ingress
+## AWS Load Balancer Controller
 
-The Terraform configuration creates the cluster OIDC provider, an IAM role restricted to the controller's `kube-system` service account, and the controller IAM policy. The policy is the [upstream policy for AWS Load Balancer Controller v2.14.1](https://raw.githubusercontent.com/kubernetes-sigs/aws-load-balancer-controller/v2.14.1/docs/install/iam_policy.json). The public and private subnets are already tagged for load-balancer discovery.
+Terraform provisions the controller as part of `terraform apply`; no manual Helm step is required. It creates:
 
-After Terraform has been applied and `kubectl` is configured, install the controller first. Run the Helm command from the initialized `builder-account` directory and the same Terraform backend/workspace used to create the cluster. The role ARN output is available only after applying the IAM changes. If you are installing from a separate host, retrieve the outputs from that Terraform environment and provide the values directly to Helm.
+- the cluster OIDC provider,
+- an IAM role restricted to the `kube-system/aws-load-balancer-controller` service account,
+- the controller IAM policy (the [upstream policy for AWS Load Balancer Controller v2.14.1](https://raw.githubusercontent.com/kubernetes-sigs/aws-load-balancer-controller/v2.14.1/docs/install/iam_policy.json)),
+- the `aws-load-balancer-controller` Helm release in `kube-system` (chart version controlled by `aws_load_balancer_controller_chart_version`).
 
-```bash
-helm repo add eks https://aws.github.io/eks-charts
-helm repo update eks
-
-helm upgrade --install aws-load-balancer-controller eks/aws-load-balancer-controller \
-  --namespace kube-system \
-  --set clusterName="$(terraform output -raw eks_cluster_name)" \
-  --set region=eu-north-1 \
-  --set vpcId="$(terraform output -raw vpc_id)" \
-  --set serviceAccount.create=true \
-  --set serviceAccount.name=aws-load-balancer-controller \
-  --set-string 'serviceAccount.annotations.eks\.amazonaws\.com/role-arn='"$(terraform output -raw aws_load_balancer_controller_role_arn)" \
-  --version 1.14.0
-```
-
-Wait for the controller to become ready before installing NGINX Ingress:
+The public and private subnets are already tagged for load-balancer discovery. Verify the controller after applying:
 
 ```bash
 kubectl rollout status deployment/aws-load-balancer-controller -n kube-system
+```
+
+If the controller was previously installed by hand, import it once before the next apply so Terraform adopts the existing Helm release instead of trying to create a duplicate:
+
+```bash
+terraform import helm_release.aws_load_balancer_controller kube-system/aws-load-balancer-controller
 ```
 
 Then install NGINX Ingress. The controller handles provisioning the NLB for its `LoadBalancer` service:

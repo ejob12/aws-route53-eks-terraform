@@ -90,3 +90,42 @@ resource "aws_iam_role_policy_attachment" "aws_load_balancer_controller" {
   role       = aws_iam_role.aws_load_balancer_controller.name
   policy_arn = aws_iam_policy.aws_load_balancer_controller.arn
 }
+
+# Provision the AWS Load Balancer Controller itself. The chart creates the
+# kube-system/aws-load-balancer-controller service account and annotates it
+# with the IRSA role above, so NLB Services (such as ingress-nginx) get an
+# external hostname instead of staying <pending>.
+resource "helm_release" "aws_load_balancer_controller" {
+  name       = "aws-load-balancer-controller"
+  namespace  = "kube-system"
+  repository = "https://aws.github.io/eks-charts"
+  chart      = "aws-load-balancer-controller"
+  version    = var.aws_load_balancer_controller_chart_version
+
+  wait    = true
+  atomic  = true
+  timeout = 600
+
+  values = [
+    yamlencode({
+      clusterName = aws_eks_cluster.this.name
+      region      = var.aws_region
+      vpcId       = aws_vpc.this.id
+
+      serviceAccount = {
+        create = true
+        name   = "aws-load-balancer-controller"
+        annotations = {
+          "eks.amazonaws.com/role-arn" = aws_iam_role.aws_load_balancer_controller.arn
+        }
+      }
+    })
+  ]
+
+  depends_on = [
+    aws_eks_cluster.this,
+    aws_eks_node_group.this,
+    aws_iam_openid_connect_provider.eks,
+    aws_iam_role_policy_attachment.aws_load_balancer_controller,
+  ]
+}
