@@ -5,9 +5,16 @@ kind: Ingress
 metadata:
   name: nginx-demo-ingress
   namespace: demo-app
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
 
 spec:
   ingressClassName: nginx
+
+  tls:
+    - hosts:
+        - app.psditconsulting.online
+      secretName: app-tls
 
   rules:
     - host: app.psditconsulting.online

@@ -242,7 +242,7 @@ metadata:
   name: letsencrypt-prod
 spec:
   acme:
-    email: YOUR_EMAIL_ADDRESS
+    email: ejobjason4@gmail.com
     server: https://acme-v02.api.letsencrypt.org/directory
     privateKeySecretRef:
       name: letsencrypt-prod-account
@@ -313,7 +313,7 @@ helm upgrade --install rancher rancher-latest/rancher \
   --set replicas=1 \
   --set ingress.ingressClassName=nginx \
   --set ingress.tls.source=letsEncrypt \
-  --set letsEncrypt.email=YOUR_EMAIL_ADDRESS \
+  --set letsEncrypt.email=ejobjason4@gmail.com \
   --set letsEncrypt.ingress.class=nginx
 ```
 

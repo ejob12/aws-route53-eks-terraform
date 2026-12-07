@@ -123,7 +123,7 @@ helm upgrade --install rancher rancher-latest/rancher \
   --set replicas=1 \
   --set ingress.ingressClassName=nginx \
   --set ingress.tls.source=letsEncrypt \
-  --set letsEncrypt.email=YOUR_EMAIL_ADDRESS \
+  --set letsEncrypt.email=ejobjason4@gmail.com \
   --set letsEncrypt.ingress.class=nginx
 ```
 
@@ -136,7 +136,7 @@ helm upgrade rancher rancher-latest/rancher \
   --reuse-values \
   --set ingress.ingressClassName=nginx \
   --set ingress.tls.source=letsEncrypt \
-  --set letsEncrypt.email=YOUR_EMAIL_ADDRESS \
+  --set letsEncrypt.email=ejobjason4@gmail.com \
   --set letsEncrypt.ingress.class=nginx
 ```
 
@@ -181,8 +181,8 @@ kubectl get service kube-prometheus-stack-grafana -n monitoring
 
 ## 4. Create the Let's Encrypt ClusterIssuer
 
-Prometheus and Grafana use the `letsencrypt-prod` `ClusterIssuer`. Open
-`letsencrypt-prod.yaml` and replace `YOUR_EMAIL_ADDRESS` before applying it.
+Prometheus and Grafana use the `letsencrypt-prod` `ClusterIssuer`. `letsencrypt-prod.yaml`
+is already set to `ejobjason4@gmail.com`; confirm it before applying.
 
 ```bash
 kubectl apply -f letsencrypt-prod.yaml
