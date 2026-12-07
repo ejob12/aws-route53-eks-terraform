@@ -4,8 +4,7 @@ metadata:
   name: letsencrypt-prod
 spec:
   acme:
-    # Replace with an address you monitor before applying.
-    email: YOUR_EMAIL_ADDRESS
+    email: ejobjason4@gmail.com
     server: https://acme-v02.api.letsencrypt.org/directory
     privateKeySecretRef:
       name: letsencrypt-prod-account
