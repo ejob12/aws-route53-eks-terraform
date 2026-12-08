@@ -1,22 +1,34 @@
-# GitHub repository
+# GitHub repository (optional)
 
-This Terraform root module creates `ejob12/aws-route53-eks-terraform` as a
-private repository by default. It leaves the repository empty so the local
-workspace can provide its initial commit.
+This Terraform root module is unrelated to the AWS accounts. It creates
+`ejob12/aws-route53-eks-terraform` as a **private** repository by default and leaves it
+empty so the local workspace can provide the initial commit.
 
-Set `GITHUB_TOKEN` in your shell to a GitHub token authorized to create
-repositories for the account, then review and apply:
+Use it only if you want Terraform to create the remote repository. It is not required for the
+Route 53/EKS deployment.
+
+Set a GitHub token in your shell (do not put it in `.tfvars` or commit it):
 
 ```bash
 export GITHUB_TOKEN=...
+```
+
+Then:
+
+```bash
+cd github-repository
 terraform init
 terraform plan
 terraform apply
 ```
 
-Do not put the token in a `.tfvars` file or commit it. The Terraform state
-records repository metadata; keep the state private and do not commit it.
+Outputs: `html_url` and `ssh_clone_url`.
 
-Set `repository_visibility = "public"` only if the workspace contents have
-been reviewed and are safe to publish. The root workspace ignores Terraform
-state, `.terraform/`, and actual `.tfvars` files.
+Notes:
+
+- The Terraform state records repository metadata. Keep it private; do not commit
+  `terraform.tfstate*` or `.terraform/`.
+- Set `repository_visibility = "public"` only after reviewing the workspace contents for
+  secrets.
+- The root `.gitignore` already excludes Terraform state, `.terraform/`, and real `.tfvars`
+  files.

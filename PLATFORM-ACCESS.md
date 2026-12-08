@@ -1,10 +1,12 @@
 # Platform access: Rancher, Prometheus and Grafana
 
-This guide documents the DNS and Ingress setup for the platform services running in the
-Builder EKS cluster (`psdit-k8s-banking-eks`) and published through NGINX Ingress and the
-Route 53 hosted zone in the Root DNS account.
+This guide covers the Kubernetes/Ingress side of the platform services running in the Builder
+EKS cluster (`psdit-k8s-banking-eks`) and published through the ingress NLB and the Route 53
+hosted zone in the Main (Root DNS) account.
 
-It follows the same pattern as `app-dns.json` and `app-ingress.yaml`.
+It complements the master [README](README.md) Phases 5–9.
+
+---
 
 ## Files in this workspace
 
@@ -16,12 +18,14 @@ It follows the same pattern as `app-dns.json` and `app-ingress.yaml`.
 | `prometheus-ingress.yaml` | NGINX Ingress for the Prometheus UI |
 | `grafana-dns.json` | Route 53 CNAME for `grafana.psditconsulting.online` |
 | `grafana-ingress.yaml` | NGINX Ingress for Grafana |
-| `letsencrypt-prod.yaml` | cert-manager `ClusterIssuer` used by the Prometheus and Grafana Ingresses |
+| `letsencrypt-prod.yaml` | cert-manager `ClusterIssuer` used by the Prometheus/Grafana Ingresses |
 
-> Note: the existing demo app uses `app-ingress.yaml`, so these new Ingress files use the
-> `.yaml` extension as well.
+The `*-dns.json` files contain an **example** NLB hostname. Always replace it with the
+current value from the cluster before applying.
 
-## Fixed values used by these files
+---
+
+## Fixed values
 
 | Setting | Value |
 |---|---|
@@ -30,36 +34,33 @@ It follows the same pattern as `app-dns.json` and `app-ingress.yaml`.
 | Hosted zone | `psditconsulting.online` (`Z05928312YPBSMAGGV2UW`) |
 | Region | `eu-north-1` |
 | EKS cluster | `psdit-k8s-banking-eks` (Builder account `298521811218`) |
-| Ingress class | `nginx` |
-| Ingress NLB | `k8s-ingressn-ingressn-5ea4c03a88-23bea7b1946e35d9.elb.eu-north-1.amazonaws.com` |
+| Ingress class | `nginx` (or `traefik` if you chose the alternative) |
 | Monitoring namespace | `monitoring` |
 | Helm release name | `kube-prometheus-stack` |
 
-All three DNS records are CNAMEs pointing at the same NGINX Ingress NLB. The NLB hostname
-is already written into the three `*-dns.json` files.
+All three DNS records are CNAMEs pointing at the same ingress NLB.
 
-If the NGINX LoadBalancer Service is ever recreated, its NLB hostname changes. Update the
-`Value` in all three DNS files before running the Route 53 commands again.
+---
 
 ## Architecture
 
 ```text
 Browser
   |
-  |  DNS CNAME (Route 53, Root DNS account)
+  |  DNS CNAME (Route 53, Main DNS account)
   v
-NGINX Ingress NLB (Builder account)
+Ingress NLB (Builder account)
   |
-  |  Ingress rules (ingressClassName: nginx)
+  |  Ingress rules
   +--> rancher.psditconsulting.online    -> cattle-system/rancher:80
   +--> prometheus.psditconsulting.online -> monitoring/kube-prometheus-stack-kube-prometheus-prometheus:9090
   +--> grafana.psditconsulting.online    -> monitoring/kube-prometheus-stack-grafana:80
 ```
 
-The `kube-prometheus-stack` service names above assume the Helm release is named
-`kube-prometheus-stack` in the `monitoring` namespace. If you install the chart with a
-different release name, update the `service.name` fields in the Prometheus and Grafana
-Ingress files.
+If you install the chart with a different release name, update the `service.name` fields in
+the Prometheus and Grafana Ingress files.
+
+---
 
 ## Prerequisites
 
@@ -74,10 +75,11 @@ Ingress files.
    kubectl get nodes
    ```
 
-2. NGINX Ingress is installed and has an NLB address:
+2. Ingress is installed and has an NLB address:
 
    ```bash
    kubectl get service ingress-nginx-controller -n ingress-nginx
+   # or: kubectl get svc traefik -n traefik
    ```
 
 3. cert-manager is installed:
@@ -86,31 +88,35 @@ Ingress files.
    kubectl get pods -n cert-manager
    ```
 
-4. The `root-dns` profile points at the Root DNS account:
+4. `root-dns` points at the Main DNS account:
 
    ```bash
    aws sts get-caller-identity --profile root-dns
+   # Account must be 101257774115
    ```
 
-   The returned account must be `101257774115`.
+---
 
-## 1. Confirm the Ingress NLB hostname
+## 1. Confirm the ingress NLB hostname
 
 ```bash
-kubectl get service ingress-nginx-controller -n ingress-nginx
-
+# NGINX
 NLB_DNS="$(kubectl get service ingress-nginx-controller -n ingress-nginx \
   -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')"
+
+# Traefik alternative
+# NLB_DNS="$(kubectl get service traefik -n traefik \
+#   -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')"
+
 printf '%s\n' "$NLB_DNS"
 ```
 
-The result should match the value in the three `*-dns.json` files. If it does not, update
-those files before continuing.
+Update the `Value` in `rancher-dns.json`, `prometheus-dns.json` and `grafana-dns.json` to
+match `$NLB_DNS` before applying them. The hostname changes if the Service is recreated.
+
+---
 
 ## 2. Install or upgrade Rancher
-
-Rancher is already installed in this cluster, but this is the full installation command
-for reference. Replace the email with an address you monitor.
 
 ```bash
 helm repo add rancher-latest https://releases.rancher.com/server-charts/latest
@@ -123,12 +129,14 @@ helm upgrade --install rancher rancher-latest/rancher \
   --set replicas=1 \
   --set ingress.ingressClassName=nginx \
   --set ingress.tls.source=letsEncrypt \
-  --set letsEncrypt.email=ejobjason4@gmail.com \
+  --set letsEncrypt.email=YOUR_EMAIL_ADDRESS \
   --set letsEncrypt.ingress.class=nginx
 ```
 
-If the release already exists and you only want to add the Ingress settings, preserve the
-existing values:
+Replace `YOUR_EMAIL_ADDRESS`. For Traefik, use `ingress.ingressClassName=traefik` and
+`letsEncrypt.ingress.class=traefik`.
+
+If the release already exists and you only want to add the Ingress settings:
 
 ```bash
 helm upgrade rancher rancher-latest/rancher \
@@ -136,7 +144,7 @@ helm upgrade rancher rancher-latest/rancher \
   --reuse-values \
   --set ingress.ingressClassName=nginx \
   --set ingress.tls.source=letsEncrypt \
-  --set letsEncrypt.email=ejobjason4@gmail.com \
+  --set letsEncrypt.email=YOUR_EMAIL_ADDRESS \
   --set letsEncrypt.ingress.class=nginx
 ```
 
@@ -148,13 +156,19 @@ kubectl get issuer rancher -n cattle-system
 kubectl get ingress rancher -n cattle-system
 ```
 
-The Rancher chart creates its own Ingress named `rancher`. `rancher-ingress.yaml` matches
-that Ingress and adds `ingressClassName: nginx`. Apply it only if the chart-created Ingress
-is missing the class. Do not create a second Ingress with a different name and the same
-host, because duplicate host rules conflict in NGINX.
+The Rancher chart creates its own Ingress named `rancher` and its own `Issuer` in
+`cattle-system` (not `letsencrypt-prod`). `rancher-ingress.yaml` matches that Ingress and
+adds `ingressClassName`. Apply it only if the chart-created Ingress is missing the class. Do
+not create a second Ingress with a different name and the same host.
 
-The Rancher chart uses its own `Issuer` in `cattle-system`, not the `letsencrypt-prod`
-`ClusterIssuer`.
+Bootstrap password:
+
+```bash
+kubectl get secret bootstrap-secret -n cattle-system \
+  -o go-template='{{.data.bootstrapPassword|base64decode}}{{"\n"}}'
+```
+
+---
 
 ## 3. Install Prometheus and Grafana
 
@@ -167,11 +181,7 @@ helm upgrade --install kube-prometheus-stack \
   --namespace monitoring \
   --create-namespace \
   --set grafana.adminPassword='REPLACE_WITH_A_STRONG_PASSWORD'
-```
 
-Wait for the workloads and confirm the service names used by the Ingress files:
-
-```bash
 kubectl get pods -n monitoring
 kubectl get service -n monitoring
 
@@ -179,17 +189,21 @@ kubectl get service kube-prometheus-stack-kube-prometheus-prometheus -n monitori
 kubectl get service kube-prometheus-stack-grafana -n monitoring
 ```
 
-## 4. Create the Let's Encrypt ClusterIssuer
+---
 
-Prometheus and Grafana use the `letsencrypt-prod` `ClusterIssuer`. `letsencrypt-prod.yaml`
-is already set to `ejobjason4@gmail.com`; confirm it before applying.
+## 4. Let's Encrypt ClusterIssuer
+
+`letsencrypt-prod.yaml` is used by the Prometheus and Grafana Ingresses. Replace its `email`
+with an address you monitor, then apply:
 
 ```bash
 kubectl apply -f letsencrypt-prod.yaml
-kubectl get clusterissuer letsencrypt-prod
+kubectl get clusterissuer letsencrypt-prod      # wait for READY=True
 ```
 
-Wait until `READY` is `True`.
+For Traefik, update the solver `ingressClassName` in `letsencrypt-prod.yaml` to `traefik`.
+
+---
 
 ## 5. Apply the Ingresses
 
@@ -203,12 +217,13 @@ kubectl apply -f grafana-ingress.yaml
 kubectl get ingress -A
 ```
 
-The Prometheus and Grafana Ingresses must be in the `monitoring` namespace, and the
-Rancher Ingress must be in `cattle-system`.
+The Prometheus/Grafana Ingresses are in `monitoring`; Rancher is in `cattle-system`.
+
+---
 
 ## 6. Create the Route 53 records
 
-Each JSON file uses the `UPSERT` action, so the commands are safe to rerun.
+Each JSON uses `UPSERT`, so the commands are safe to rerun.
 
 ```bash
 aws route53 change-resource-record-sets \
@@ -227,16 +242,13 @@ aws route53 change-resource-record-sets \
   --profile root-dns
 ```
 
-Each command prints a change ID such as `/change/C0123456789ABCDEFGHIJ`. Check that the
-change reached `INSYNC`:
+Check a change:
 
 ```bash
-aws route53 get-change \
-  --id /change/C0123456789ABCDEFGHIJ \
-  --profile root-dns
+aws route53 get-change --id /change/CHANGE_ID --profile root-dns
 ```
 
-List the records to confirm all three exist:
+List records:
 
 ```bash
 aws route53 list-resource-record-sets \
@@ -246,19 +258,18 @@ aws route53 list-resource-record-sets \
   --output table
 ```
 
-## 7. Verify DNS, routing and TLS
+> If ExternalDNS is enabled (master Phase 9), do not also create these records manually.
+> ExternalDNS creates them from the Ingresses. Use one owner per hostname.
 
-DNS resolution:
+---
+
+## 7. Verify DNS, routing and TLS
 
 ```bash
 nslookup rancher.psditconsulting.online
 nslookup prometheus.psditconsulting.online
 nslookup grafana.psditconsulting.online
-```
 
-HTTP should redirect to HTTPS, and HTTPS should serve a valid Let's Encrypt certificate:
-
-```bash
 curl -I http://rancher.psditconsulting.online
 curl -I https://rancher.psditconsulting.online
 
@@ -280,13 +291,11 @@ kubectl describe certificate prometheus-tls -n monitoring
 kubectl describe certificate grafana-tls -n monitoring
 ```
 
-Both `prometheus-tls` and `grafana-tls` must reach `Ready=True`. If issuance fails, inspect
-the `Certificate`, `Order`, `Challenge` and cert-manager logs, and confirm the hostname
-resolves to the NLB and port 80 reaches NGINX.
+`prometheus-tls` and `grafana-tls` must reach `Ready=True`.
+
+---
 
 ## Accessing Grafana
-
-The chart stores the Grafana admin password in a Secret. Retrieve it with:
 
 ```bash
 kubectl get secret kube-prometheus-stack-grafana -n monitoring \
@@ -294,15 +303,17 @@ kubectl get secret kube-prometheus-stack-grafana -n monitoring \
 printf '\n'
 ```
 
-The default username is `admin`. Change the password after the first login.
+Username: `admin`. Change the password after first login.
+
+---
 
 ## Security note for Prometheus
 
-The Prometheus UI has no built-in authentication. Exposing it publicly lets anyone who
-knows the hostname read metrics and query the API. Before using this in production, add
-authentication, restrict access, or do not expose Prometheus publicly.
+The Prometheus UI has no built-in authentication. Exposing it publicly lets anyone who knows
+the hostname read metrics and query the API. Before production, add authentication, restrict
+access, or do not expose it publicly.
 
-Optional basic authentication with NGINX:
+Optional NGINX basic auth:
 
 ```bash
 htpasswd -c auth admin
@@ -311,7 +322,7 @@ kubectl create secret generic prometheus-basic-auth \
   --from-file=auth
 ```
 
-Add these annotations to `prometheus-ingress.yaml` and reapply it:
+Add to `prometheus-ingress.yaml`:
 
 ```yaml
 annotations:
@@ -321,23 +332,25 @@ annotations:
   nginx.ingress.kubernetes.io/auth-realm: "Authentication Required"
 ```
 
+---
+
 ## Troubleshooting
 
-- **404 from NGINX**: confirm the Ingress has `ingressClassName: nginx`, the host matches
-  exactly, and the backend Service name and port are correct.
-- **503 from NGINX**: the backend Service has no ready endpoints. Check
-  `kubectl get endpoints -n <namespace> <service>` and the workload pods.
-- **DNS does not resolve**: confirm the Route 53 change is `INSYNC`, then check for local
-  resolver or negative caching with `dig +short <hostname> @1.1.1.1`.
-- **Certificate stays `False`**: confirm DNS resolves to the NLB, the NGINX Service is
-  reachable on ports 80 and 443, the `ClusterIssuer` is `Ready=True`, and the
-  `ingressClassName` in the issuer solver matches the Ingress.
-- **Rancher Ingress has no address**: the chart-created Ingress has no class. Set
-  `ingress.ingressClassName=nginx` with Helm or apply `rancher-ingress.yaml`.
+- **404 from ingress**: confirm the Ingress class, the exact host, and the backend
+  Service/port.
+- **503 from ingress**: the Service has no ready endpoints; check
+  `kubectl get endpoints -n <namespace> <service>`.
+- **DNS does not resolve**: confirm the Route 53 change is `INSYNC`; test with
+  `dig +short <hostname> @1.1.1.1`.
+- **Certificate stays `False`**: DNS must resolve to the NLB, ports 80/443 must reach the
+  ingress controller, the issuer must be `READY=True`, and the solver class must match the
+  Ingress class.
+- **Rancher Ingress has no address**: set `ingress.ingressClassName` with Helm or apply
+  `rancher-ingress.yaml`.
+
+---
 
 ## Cleanup
-
-Delete the Ingress resources:
 
 ```bash
 kubectl delete -f rancher-ingress.yaml
@@ -345,5 +358,6 @@ kubectl delete -f prometheus-ingress.yaml
 kubectl delete -f grafana-ingress.yaml
 ```
 
-Delete the DNS records with `DELETE` change batches, or open each JSON file and replace
-`"Action": "UPSERT"` with `"Action": "DELETE"` before rerunning the Route 53 commands.
+Delete the DNS records with `DELETE` change batches, or set
+`"Action": "DELETE"` in each JSON and rerun. Uninstall the Helm releases if the services are
+no longer needed. Keep the hosted zone and its NS/SOA records.

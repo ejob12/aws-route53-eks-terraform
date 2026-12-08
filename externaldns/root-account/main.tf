@@ -5,10 +5,21 @@ locals {
 
 data "aws_iam_policy_document" "externaldns_route53" {
   statement {
-    sid       = "ManageRecordsInHostedZone"
-    effect    = "Allow"
-    actions   = ["route53:ChangeResourceRecordSets", "route53:ListResourceRecordSets"]
+    sid    = "ManageRecordsInHostedZone"
+    effect = "Allow"
+    actions = [
+      "route53:ChangeResourceRecordSets",
+      "route53:ListResourceRecordSets",
+      "route53:GetHostedZone",
+    ]
     resources = [local.hosted_zone_arn]
+  }
+
+  statement {
+    sid       = "ReadRoute53Changes"
+    effect    = "Allow"
+    actions   = ["route53:GetChange"]
+    resources = ["arn:aws:route53:::change/*"]
   }
 
   statement {

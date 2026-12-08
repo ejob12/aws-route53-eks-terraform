@@ -2,10 +2,9 @@ aws_region  = "eu-north-1"
 aws_profile = "default"
 environment = "dev"
 
-# Use the actual cluster name in your Builder account. The exercise text uses
-# liontech-finance-eks; the repository's builder-account project currently uses
-# psdit-k8s-banking-eks.
-cluster_name = "liontech-finance-eks"
+# Use the actual cluster name in your Builder account.
+# The repository's builder-account project uses psdit-k8s-banking-eks.
+cluster_name = "psdit-k8s-banking-eks"
 
 builder_account_id = "298521811218"
 root_account_id    = "101257774115"

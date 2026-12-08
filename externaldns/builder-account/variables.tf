@@ -39,9 +39,9 @@ variable "root_account_id" {
 }
 
 variable "cluster_name" {
-  description = "Existing EKS cluster name in the Builder account. Override in terraform.tfvars if your cluster is named psdit-k8s-banking-eks."
+  description = "Existing EKS cluster name in the Builder account. Defaults to the repository's cluster, psdit-k8s-banking-eks."
   type        = string
-  default     = "liontech-finance-eks"
+  default     = "psdit-k8s-banking-eks"
 }
 
 variable "namespace" {
